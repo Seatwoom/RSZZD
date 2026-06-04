@@ -1,0 +1,11 @@
+node_modules
+**/node_modules
+**/.git
+**/*.log
+**/dist
+**/dev.db
+**/dev.db-journal
+**/data
+.env
+**/.env
+npcap-*.exe

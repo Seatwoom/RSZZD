@@ -1,0 +1,45 @@
+{
+  "name": "@argus/frontend",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc",
+    "bundle": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@argus/shared": "workspace:*",
+    "@hookform/resolvers": "^3.3.4",
+    "@tiptap/extension-placeholder": "^3.22.4",
+    "@tiptap/extension-underline": "^3.22.4",
+    "@tiptap/react": "^3.22.4",
+    "@tiptap/starter-kit": "^3.22.4",
+    "argon2-browser": "^1.18.0",
+    "ky": "^1.2.3",
+    "lucide-react": "^0.370.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-dropzone": "^14.2.3",
+    "react-force-graph-2d": "^1.25.3",
+    "react-hook-form": "^7.51.3",
+    "react-router-dom": "^6.22.3",
+    "recharts": "^2.12.5",
+    "socket.io-client": "^4.7.5",
+    "tweetnacl": "^1.0.3",
+    "zod": "^3.23.4",
+    "zustand": "^4.5.2"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.66",
+    "@types/react-dom": "^18.2.22",
+    "@vitejs/plugin-react": "^4.2.1",
+    "autoprefixer": "^10.4.19",
+    "postcss": "^8.4.38",
+    "tailwindcss": "^3.4.3",
+    "typescript": "^5.4.5",
+    "vite": "^5.2.0",
+    "vite-plugin-top-level-await": "^1.6.0",
+    "vite-plugin-wasm": "^3.6.0"
+  }
+}

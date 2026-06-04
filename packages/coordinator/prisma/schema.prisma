@@ -1,0 +1,192 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  // Using sqlite for dev to have a quick start, production would be postgresql
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String   @id @default(uuid())
+  email           String   @unique
+  role            String   @default("VIEWER") // 'VIEWER', 'EDITOR', or 'ADMIN'
+  authMethod      String   @default("local")
+  argon2Salt      String?
+  authProofHash   String?
+  argon2Params    String?  // JSON string
+  oauthProvider   String?
+  oauthProviderId String?
+  publicKey       String?  // Curve25519 для sharing
+  createdAt       DateTime @default(now())
+  lastLoginAt     DateTime?
+  mfaEnabled      Boolean  @default(false)
+  mfaSecret       String?  // TOTP секрет (зберігається зашифрованим у проді)
+
+  ownedManifests      Manifest[]       @relation("Owner")
+  shares              ManifestShare[]
+  auditEvents         AuditLog[]
+  filePermissions     FilePermission[] @relation("FilePermissionUser")
+  grantedFilePerms    FilePermission[] @relation("FilePermissionGrantor")
+  ownedNotes          Note[]           @relation("NoteOwner")
+  notePermissions     NotePermission[] @relation("NotePermissionUser")
+
+  @@index([email])
+  @@index([oauthProvider, oauthProviderId])
+}
+
+model Manifest {
+  id              String   @id
+  version         Int      @default(1)
+  ownerId         String
+  owner           User     @relation("Owner", fields: [ownerId], references: [id])
+  filename        String
+  mimeType        String
+  totalSize       BigInt
+  chunkCount      Int
+  chunkSize       Int
+  encryptedDek    String
+  dekWrapAlgo     String   @default("AES-Key-Wrap-256")
+  metadataEncrypted Boolean @default(false)
+  chunks          Chunk[]
+  shares          ManifestShare[]
+  publicLink      PublicLink?
+  filePermissions FilePermission[]
+  status          String   @default("UPLOADING") // UPLOADING, READY, UNDER_REPLICATED, CORRUPTED, TOMBSTONED
+  signature       String
+  createdAt       DateTime @default(now())
+  tombstoneAt     DateTime?
+
+  @@index([ownerId, createdAt])
+  @@index([status])
+}
+
+// Рівні доступу до файлу/нотатки для конкретного користувача
+// READ_WRITE — бачить + може завантажити; READ_ONLY — бачить метадані; HIDDEN — не видно
+model FilePermission {
+  id         String   @id @default(cuid())
+  manifestId String
+  userId     String
+  level      String   // 'READ_WRITE' | 'READ_ONLY' | 'HIDDEN'
+  grantedBy  String
+  createdAt  DateTime @default(now())
+
+  manifest   Manifest @relation(fields: [manifestId], references: [id], onDelete: Cascade)
+  user       User     @relation("FilePermissionUser", fields: [userId], references: [id], onDelete: Cascade)
+  grantor    User     @relation("FilePermissionGrantor", fields: [grantedBy], references: [id])
+
+  @@unique([manifestId, userId])
+  @@index([manifestId])
+  @@index([userId])
+}
+
+model Note {
+  id          String   @id @default(cuid())
+  title       String
+  content     String   @default("")
+  ownerId     String
+  owner       User     @relation("NoteOwner", fields: [ownerId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  permissions NotePermission[]
+
+  @@index([ownerId, createdAt])
+}
+
+model NotePermission {
+  id        String @id @default(cuid())
+  noteId    String
+  userId    String
+  level     String // 'READ_WRITE' | 'READ_ONLY' | 'HIDDEN'
+  grantedBy String
+  createdAt DateTime @default(now())
+
+  note      Note   @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  user      User   @relation("NotePermissionUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([noteId, userId])
+  @@index([noteId])
+  @@index([userId])
+}
+
+model Chunk {
+  id            String   @id
+  manifestId    String
+  manifest      Manifest @relation(fields: [manifestId], references: [id])
+  index         Int
+  size          Int
+  iv            String
+  gcmTag        String
+  sha256        String
+  primaryNodeId String
+  replicaNodeIds String  // JSON stringified array of ids
+
+  @@index([manifestId, index])
+  @@index([primaryNodeId])
+}
+
+model StorageNode {
+  id            String   @id
+  hostname      String
+  port          Int
+  publicCert    String   // PEM, для mTLS
+  registeredAt  DateTime @default(now())
+  lastSeenAt    DateTime?
+  healthy       Boolean  @default(true)
+  capacityBytes BigInt
+  usedBytes     BigInt   @default(0)
+  vnodeTokens   String   // JSON stringified array of 256 hex-tokens
+
+  @@index([healthy])
+}
+
+model ManifestShare {
+  id          String   @id @default(uuid())
+  manifestId  String
+  manifest    Manifest @relation(fields: [manifestId], references: [id])
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  permissions String   // JSON stringified ['read', 'write']
+  wrappedDek  String   // DEK, шифрований публічним ключем отримувача
+  createdAt   DateTime @default(now())
+
+  @@unique([manifestId, userId])
+}
+
+model PublicLink {
+  id          String   @id @default(uuid())
+  manifestId  String   @unique
+  manifest    Manifest @relation(fields: [manifestId], references: [id])
+  token       String   @unique
+  passwordHash String?
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  views       Int      @default(0)
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  timestamp  DateTime @default(now())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id])
+  action     String
+  resource   String?
+  ipAddress  String
+  userAgent  String?
+  success    Boolean
+  details    String?  // JSON stringified
+  prevHash   String   @default("GENESIS") // Хеш попереднього рядка
+  currentHash String   @default("")        // Хеш цього рядка
+
+  @@index([timestamp])
+  @@index([userId, timestamp])
+  @@index([action, timestamp])
+}
+
+model RefreshTokenBlacklist {
+  jti       String   @id
+  expiresAt DateTime
+  @@index([expiresAt])
+}

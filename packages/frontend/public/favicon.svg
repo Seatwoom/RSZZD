@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Background -->
+  <rect width="32" height="32" rx="7" fill="#0A0E14"/>
+
+  <!-- Subtle amber glow fill of eye area -->
+  <path d="M3 16 Q16 5.5 29 16 Q16 26.5 3 16 Z" fill="#FFB300" opacity="0.07"/>
+
+  <!-- Upper eyelid -->
+  <path d="M3 16 Q16 5.5 29 16"
+        fill="none" stroke="#FFB300" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Lower eyelid -->
+  <path d="M3 16 Q16 26.5 29 16"
+        fill="none" stroke="#FFB300" stroke-width="2.2" stroke-linecap="round"/>
+
+  <!-- Iris ring -->
+  <circle cx="16" cy="16" r="5.2" fill="#FFB300" opacity="0.12"/>
+  <circle cx="16" cy="16" r="5.2" fill="none" stroke="#FFB300" stroke-width="1.8"/>
+
+  <!-- Pupil -->
+  <circle cx="16" cy="16" r="2.3" fill="#FFB300"/>
+
+  <!-- Specular highlight -->
+  <circle cx="14.2" cy="14.2" r="0.9" fill="#FFFFFF" opacity="0.55"/>
+</svg>

@@ -1,0 +1,146 @@
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  coordinator:
+    build:
+      context: .
+      target: coordinator
+    ports:
+      - "19000:19000"
+    environment:
+      DATABASE_URL: "file:/data/argus.db"
+      PORT: "19000"
+      ACCESS_TOKEN_SECRET: "${ACCESS_TOKEN_SECRET:-dev_access_secret_change_in_prod}"
+      REFRESH_TOKEN_SECRET: "${REFRESH_TOKEN_SECRET:-dev_refresh_secret_change_in_prod}"
+      ARGUS_SIGN_SECRET: "${ARGUS_SIGN_SECRET:-}"
+      LOG_LEVEL: "${LOG_LEVEL:-info}"
+      REDIS_URL: "${REDIS_URL}"
+    volumes:
+      - coordinator_data:/data
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:19000/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
+
+  storage-1:
+    build:
+      context: .
+      target: storage-node
+    ports:
+      - "19101:19101"
+    environment:
+      PORT: "19101"
+      PUBLIC_HOST: "storage-1"
+      COORDINATOR_URL: "http://coordinator:19000"
+      CAPACITY_BYTES: "10737418240"
+      DATA_DIR: "/data"
+    volumes:
+      - storage1_data:/data
+    depends_on:
+      coordinator:
+        condition: service_healthy
+    restart: unless-stopped
+
+  storage-2:
+    build:
+      context: .
+      target: storage-node
+    ports:
+      - "19102:19102"
+    environment:
+      PORT: "19102"
+      PUBLIC_HOST: "storage-2"
+      COORDINATOR_URL: "http://coordinator:19000"
+      CAPACITY_BYTES: "10737418240"
+      DATA_DIR: "/data"
+    volumes:
+      - storage2_data:/data
+    depends_on:
+      coordinator:
+        condition: service_healthy
+    restart: unless-stopped
+
+  storage-3:
+    build:
+      context: .
+      target: storage-node
+    ports:
+      - "19103:19103"
+    environment:
+      PORT: "19103"
+      PUBLIC_HOST: "storage-3"
+      COORDINATOR_URL: "http://coordinator:19000"
+      CAPACITY_BYTES: "10737418240"
+      DATA_DIR: "/data"
+    volumes:
+      - storage3_data:/data
+    depends_on:
+      coordinator:
+        condition: service_healthy
+    restart: unless-stopped
+
+  storage-4:
+    build:
+      context: .
+      target: storage-node
+    ports:
+      - "19104:19104"
+    environment:
+      PORT: "19104"
+      PUBLIC_HOST: "storage-4"
+      COORDINATOR_URL: "http://coordinator:19000"
+      CAPACITY_BYTES: "10737418240"
+      DATA_DIR: "/data"
+    volumes:
+      - storage4_data:/data
+    depends_on:
+      coordinator:
+        condition: service_healthy
+    restart: unless-stopped
+
+  edge-router:
+    build:
+      context: .
+      target: edge-router
+    ports:
+      - "18443:18443"
+    environment:
+      PORT: "18443"
+      COORDINATORS: "coordinator:19000"
+      LOG_LEVEL: "${LOG_LEVEL:-info}"
+    depends_on:
+      coordinator:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      target: frontend
+    ports:
+      - "15173:15173"
+    depends_on:
+      - edge-router
+    restart: unless-stopped
+
+volumes:
+  coordinator_data:
+  storage1_data:
+  storage2_data:
+  storage3_data:
+  storage4_data:

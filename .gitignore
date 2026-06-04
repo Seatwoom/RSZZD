@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+
+# Environment files (secrets)
+.env
+.env.local
+.env.*.local
+.env.node1
+.env.node2
+.env.node3
+
+# Database
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Storage node data (actual chunk files)
+packages/storage-node/data/
+
+# Logs
+*.log
+logs/
+
+# Test files
+test-files/
+
+# Claude AI session data
+.claude/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local installers
+*.exe
+*.msi
+
+# Frontend build cache
+packages/frontend/.vite/
+
+README.md
